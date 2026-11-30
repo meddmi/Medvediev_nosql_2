@@ -1,4 +1,3 @@
-# scripts/01_prepare_data.py
 """Prepare an arXiv metadata subset and save it as a Parquet file."""
 
 import json
