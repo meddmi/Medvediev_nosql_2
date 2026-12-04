@@ -7,9 +7,7 @@ import numpy as np
 import pandas as pd
 from sentence_transformers import SentenceTransformer
 
-from common import EMBEDDINGS_PATH, MODEL_NAME, PARQUET_PATH
-
-BATCH_SIZE = 64
+from common import EMBED_BATCH_SIZE, EMBEDDINGS_PATH, MODEL_NAME, PARQUET_PATH, encode_texts
 
 
 def load_dataset(path: Path) -> pd.DataFrame:
@@ -37,16 +35,7 @@ def generate_embeddings(
     model = SentenceTransformer(model_name)
     print(f"Model: {model_name} | device: {model.device}")
 
-    embeddings = np.asarray(
-        model.encode(
-            texts,
-            batch_size=batch_size,
-            show_progress_bar=True,
-            normalize_embeddings=True,
-        )
-    )
-
-    return embeddings
+    return encode_texts(model, texts, batch_size, show_progress_bar=True)
 
 
 def print_summary(embeddings: np.ndarray) -> None:
@@ -68,7 +57,7 @@ def main() -> None:
     """Load the dataset, generate embeddings, print a summary and save them to disk."""
     df = load_dataset(PARQUET_PATH)
     texts = build_texts(df)
-    embeddings = generate_embeddings(texts, MODEL_NAME, BATCH_SIZE)
+    embeddings = generate_embeddings(texts, MODEL_NAME, EMBED_BATCH_SIZE)
     print_summary(embeddings)
     save_embeddings(embeddings, EMBEDDINGS_PATH)
 

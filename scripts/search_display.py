@@ -1,4 +1,4 @@
-"""Terminal output (rich tables and panels) for the search and metric comparison script."""
+"""Terminal output (rich tables and panels) for the search and chunking scripts."""
 
 from collections import Counter
 
@@ -51,7 +51,7 @@ def summarize_matches(label: str, matches: list[dict], baseline_ids: list[str]) 
     return {
         "label": label,
         "count": len(matches),
-        "years": format_years([meta["year"] for meta in metas]),
+        "years": format_years([int(meta["year"]) for meta in metas]),
         "categories": ", ".join(f"{name} ({count})" for name, count in categories) or "–",
         "overlap": len(set(match_ids(matches)) & set(baseline_ids)),
         "best": max(scores, default=None),
@@ -111,7 +111,7 @@ def render_matches(title: str, matches: list[dict], caption: str | None = None) 
             f"{match['score']:.4f}",
             Text(meta["title"], style="bold"),
             meta["category"],
-            str(meta["year"]),
+            str(int(meta["year"])),  # Pinecone returns numbers as floats
             Text(truncate(meta.get("abstract", ""), ABSTRACT_CHARS), style="dim"),
         )
     console.print()
@@ -216,3 +216,111 @@ def render_metric_agreement(
         lines.append(Text(f"• Embedding norms: min {norms.min():.4f}, max {norms.max():.4f}"))
 
     console.print(Panel(Text("\n").join(lines), title=title, border_style="blue"))
+
+
+def render_table(
+    title: str,
+    columns: list[str],
+    rows: list[list[str]],
+    caption: str | None = None,
+    justify: list[str] | None = None,
+) -> None:
+    """Print rows of text as a table.
+
+    justify gives "left"/"right" per column; by default the first column is left-aligned
+    and the rest are right-aligned.
+    """
+    table = Table(
+        title=escape(title),
+        caption=escape(caption) if caption else None,
+        title_style="bold cyan",
+        box=box.ROUNDED,
+        expand=True,
+    )
+    for position, name in enumerate(columns):
+        align = justify[position] if justify else ("left" if position == 0 else "right")
+        table.add_column(name, justify=align, overflow="fold")
+    for row in rows:
+        table.add_row(*(Text(cell) for cell in row))
+    console.print()
+    console.print(table)
+
+
+def render_chunk_matches(title: str, matches: list[dict]) -> None:
+    """Print chunk search results: score, article, chunk number and the start of the chunk."""
+    if not matches:
+        console.print(Text(f"\n{title}", style="bold cyan"))
+        console.print(Text("  Results not found.", style="dim italic"))
+        return
+
+    table = Table(
+        title=escape(title), title_style="bold cyan", box=box.ROUNDED, show_lines=True, expand=True
+    )
+    table.add_column("#", justify="right", no_wrap=True)
+    table.add_column("Score", justify="right", no_wrap=True)
+    table.add_column("Article", ratio=2, overflow="fold")
+    table.add_column("Chunk", justify="right", no_wrap=True)
+    table.add_column("Chunk text", ratio=3, overflow="fold")
+
+    for rank, match in enumerate(matches, start=1):
+        meta = match["metadata"]
+        article = Text.assemble(
+            (meta["title"], "bold"), "\n", (f"{meta['category']}, {int(meta['year'])}", "dim")
+        )
+        table.add_row(
+            str(rank),
+            f"{match['score']:.4f}",
+            article,
+            f"#{int(meta['chunk_index'])}",
+            Text(truncate(meta["text"], ABSTRACT_CHARS), style="dim"),
+        )
+    console.print()
+    console.print(table)
+
+
+def render_ranking(
+    title: str,
+    hits: list[dict],
+    score_header: str,
+    score_format: str = "{:.4f}",
+    rank_columns: list[str] | None = None,
+    caption: str | None = None,
+) -> None:
+    """Print a ranked list of documents.
+
+    Each hit has id, title, category, year and score. With rank_columns, hit["ranks"] maps each
+    column name to the document's rank in that method (None = not in its candidates). Hits with
+    hit["highlight"] set are shown in green.
+    """
+    table = Table(
+        title=escape(title),
+        caption=escape(caption) if caption else None,
+        title_style="bold cyan",
+        box=box.ROUNDED,
+        show_lines=True,
+        expand=True,
+    )
+    table.add_column("#", justify="right", no_wrap=True)
+    table.add_column(score_header, justify="right", no_wrap=True)
+    for name in rank_columns or []:
+        table.add_column(name, justify="right", no_wrap=True)
+    table.add_column("Title", ratio=3, overflow="fold")
+    table.add_column("Category", no_wrap=True)
+    table.add_column("Year", justify="right", no_wrap=True)
+
+    for rank, hit in enumerate(hits, start=1):
+        style = "green" if hit.get("highlight") else ""
+        ranks = [
+            "–" if hit["ranks"].get(name) is None else str(hit["ranks"][name])
+            for name in rank_columns or []
+        ]
+        table.add_row(
+            str(rank),
+            score_format.format(hit["score"]),
+            *ranks,
+            Text(hit["title"], style=f"bold {style}".strip()),
+            hit["category"],
+            str(hit["year"]),
+        )
+    console.print()
+    console.print(table)

@@ -39,8 +39,9 @@ def extract_year(paper: dict) -> int:
 
 def format_authors(paper: dict) -> str:
     """
-    authors_parsed is a structured list [["Last name", "Initials", ""]].
-    Build a readable string "Last name I., Last name I."
+    authors_parsed is a structured list [["Last name", "First names", "Suffix"]].
+    Build a readable string "Last name First names, Last name First names"
+    (for example "LeCun Yann, Bengio Yoshua").
     If authors_parsed is missing, use the raw authors string.
     """
     parsed = paper.get("authors_parsed", [])
@@ -48,13 +49,12 @@ def format_authors(paper: dict) -> str:
     if not parsed:
         return paper.get("authors", "").replace("\n", " ")
 
-
     parts = []
     for entry in parsed[:MAX_AUTHORS]:
         last = entry[0].strip() if len(entry) > 0 else ""
         first = entry[1].strip() if len(entry) > 1 else ""
         if last:
-            parts.append(f"{last}{first}".strip())
+            parts.append(f"{last} {first}".strip())
     return ", ".join(parts)
 
 def parse_paper(paper: dict) -> dict | None:

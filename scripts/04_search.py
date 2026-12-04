@@ -8,9 +8,10 @@ from sentence_transformers import SentenceTransformer
 
 from common import (
     EMBEDDINGS_PATH,
-    MAIN_INDEX_NAME,
     MODEL_NAME,
     PARQUET_PATH,
+    check_index_matches_dataset,
+    connect_to_index,
     encode_query,
     get_pinecone_client,
     validate_dependencies,
@@ -89,14 +90,10 @@ def main() -> None:
     """Run the semantic search, the filtered searches and the local metric comparisons."""
     pc = get_pinecone_client()
     validate_dependencies()
-    if MAIN_INDEX_NAME not in pc.list_indexes().names():
-        raise ValueError(
-            f"Index {MAIN_INDEX_NAME} not found in Pinecone.\n"
-            "Run scripts/03_load_to_pinecone.py first."
-        )
-    index = pc.Index(MAIN_INDEX_NAME)
+    index = connect_to_index(pc)
     model = SentenceTransformer(MODEL_NAME)
     df = pd.read_parquet(PARQUET_PATH)
+    check_index_matches_dataset(index, df)
     embeddings = np.load(EMBEDDINGS_PATH)
     if len(df) != len(embeddings):
         raise ValueError(f"Dataset has {len(df)} rows but {len(embeddings)} embeddings.")
