@@ -1,0 +1,2 @@
+# Local modules (e.g. scripts/common.py) are imported as top-level names.
+src = ["scripts"]
