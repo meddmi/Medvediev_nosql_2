@@ -4,8 +4,10 @@ import os
 import time
 from pathlib import Path
 
+import numpy as np
 from dotenv import load_dotenv
 from pinecone import Index, Pinecone, ServerlessSpec
+from sentence_transformers import SentenceTransformer
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -75,3 +77,8 @@ def truncate(text: str, limit: int) -> str:
     if len(text) <= limit:
         return text
     return text[:limit].rstrip() + "..."
+
+def encode_query(model: SentenceTransformer, query: str) -> np.ndarray:
+    """Encode a query into a normalized embedding vector."""
+    vector = model.encode(query, normalize_embeddings=True, convert_to_numpy=True)
+    return np.asarray(vector)

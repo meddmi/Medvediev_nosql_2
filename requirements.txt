@@ -7,3 +7,4 @@ numpy==2.4.6
 tqdm==4.66.4
 pyarrow==23.0.1
 python-dotenv==1.0.1
+rich==15.0.0
