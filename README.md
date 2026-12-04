@@ -347,7 +347,6 @@ normalized, the relationship would no longer hold and L2 would give a different 
 ### 4. Pinecone Starter limits and a task with 10 million papers
 
 **Free-tier limits**:
-
 - 1 project per organization, up to 5 serverless indexes per project, and only the AWS region `us-east-1`. 
   In the project created 3 indexes, so it's not hit the limit.
 - 2 GB of storage per organization. 
